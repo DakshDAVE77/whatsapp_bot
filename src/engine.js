@@ -16,7 +16,7 @@ function blankState(phone) {
     under18: false, stopped: false, eventsOptin: false, handover: false,
     step: null, path: null, a: {}, hist: [], resume: null, editing: false,
     misses: 0, nudgedFor: '', lastInboundMs: 0, lastSeen: '', firstSeen: '',
-    lastChoices: [],
+    lastChoices: [], evRegs: [],
   };
 }
 
@@ -120,8 +120,12 @@ function createEngine(C, deps = {}) {
     BY_WHEN: { msg: { text: 'When?', buttons: ['Within 3 months', '3 to 12 months', 'Just exploring'] }, on: (S, i, x) => { S.a.when = i.value; x.finish(); } },
 
     // Events
-    EV_PICK: { msg: () => listMsg('Upcoming events. Tap one to see details.', 'See events',
-      [{ title: 'Upcoming', rows: C.EVENTS }, { title: 'Stay in the loop', rows: [C.EVENTS_NOTIFY] }]),
+    EV_PICK: { msg: (S) => {
+      // Hide events that have started (lastInboundMs = time of the current message).
+      const upcoming = C.EVENTS.filter((e) => eventStartMs(e.at) > (S.lastInboundMs || Date.now()));
+      return listMsg(upcoming.length ? 'Upcoming events. Tap one to see details.' : 'No events scheduled right now.', 'See events',
+        [...(upcoming.length ? [{ title: 'Upcoming', rows: upcoming }] : []), { title: 'Stay in the loop', rows: [C.EVENTS_NOTIFY] }]);
+    },
     on: (S, i, x) => {
       if (i.value === C.EVENTS_NOTIFY.id) {
         S.eventsOptin = true;
@@ -298,6 +302,7 @@ function createEngine(C, deps = {}) {
         location: a.locLink ? `${a.loc} (${a.locLink})` : a.loc || '',
         answers: a,
       });
+      if (S.path === 'EV') S.evRegs = [...(S.evRegs || []).filter((x) => x.id !== a.ev.id), { id: a.ev.id, at: a.ev.at, reminded: false }];
       if (S.path === 'TK') effect({ type: 'inbox', text: `[${r}] ${a.q} (reach via: ${a.how})` });
       S.step = 'CONFIRM'; S.hist = []; S.resume = null;
       bot(finalize(msg, 'CONFIRM'));
@@ -530,8 +535,36 @@ function createEngine(C, deps = {}) {
     return { S, out: [msg] };
   }
 
-  return { handle, nudge, render, STEPS, PATH_FIRST, ACTIONS: A };
+  /**
+   * Event reminders due in the 24h before a registered event. Returns null if none.
+   * `inWindow` = still inside WhatsApp's free 24h window (free text); otherwise a template is needed.
+   */
+  function eventReminders(S0, now = new Date()) {
+    const S = { ...blankState(S0.phone), ...structuredClone(S0) };
+    if (S.stopped) return null;
+    const nowMs = now.getTime();
+    const due = [];
+    for (const r of S.evRegs) {
+      const ev = C.EVENTS.find((e) => e.id === r.id);
+      const startMs = eventStartMs(r.at || ev?.at);
+      if (r.reminded || !ev || !startMs || nowMs >= startMs || startMs - nowMs > 24 * 3600e3) continue;
+      r.reminded = true;
+      due.push(ev);
+    }
+    if (!due.length) return null;
+    const inWindow = nowMs - S.lastInboundMs < 23.5 * 3600e3;
+    const name = S.name || (S.profile || '').split(' ')[0] || 'there';
+    // Same event card as EV_REG in the prototype, with its usual "Back to menu / All done" buttons.
+    const out = due.map((ev) => ({ text: `Hi ${name}, a reminder that you're registered for:\n\n*${ev.full}*\n${ev.date}, ${ev.time}\n${ev.venue}\n\nSee you there!`, buttons: [A.menu, A.done] }));
+    S.lastChoices = out.at(-1).buttons;
+    return { S, out, due, inWindow, name };
+  }
+
+  return { handle, nudge, eventReminders, render, STEPS, PATH_FIRST, ACTIONS: A };
 }
+
+// ponytail: fixed +05:30 offset (IST has no DST); use a tz library if events move to other zones.
+const eventStartMs = (at) => (at ? Date.parse(`${at}:00+05:30`) || 0 : 0);
 
 function detectDoor(C, text) {
   for (const d of C.doors) if (d.match.test(text)) return d.id;
@@ -550,6 +583,7 @@ function validateContent(C) {
   rows('DOMAINS', C.DOMAINS); rows('SUPPLY', C.SUPPLY); rows('LEARN', C.LEARN); rows('SLOTS', C.SLOTS);
   rows('ZONES', C.ZONES); rows('INV', C.INV); rows('BUY', C.BUY); rows('DEV_DEALS', C.DEV_DEALS);
   rows('EVENTS', [...C.EVENTS, C.EVENTS_NOTIFY]);
+  C.EVENTS.forEach((e) => { if (!eventStartMs(e.at)) errs.push(`EVENTS: "${e.t}" needs at: 'YYYY-MM-DDTHH:MM' (got "${e.at}")`); });
   C.MENU.forEach((s) => rows('MENU', s.rows));
   const total = (name, n) => { if (n > 10) errs.push(`${name} has ${n} rows (WhatsApp allows 10)`); };
   total('MENU', C.MENU.reduce((n, s) => n + s.rows.length, 0));

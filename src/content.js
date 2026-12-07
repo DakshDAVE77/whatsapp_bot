@@ -14,7 +14,7 @@ module.exports = {
   // Public HTTPS links (leave '' to skip).
   links: {
     welcomeImage: '', // JPG/PNG shown above the welcome message (e.g. the GEN-RE "How to Enter Real Estate" card)
-    privacy: 'shivalikgroup.com/privacy',
+    privacy: 'shivalikgroup.com/privacy-policy',
     eventsPage: 'https://shivalik.institute', // "See events" button for under-18s
     brochurePdf: '', // SIRE Course Brochure PDF, sent on "Send details"
     brochureName: 'SIRE Course Brochure.pdf',
@@ -87,13 +87,18 @@ module.exports = {
     { id: 'other', t: 'Something else', d: 'Tell us what you offer', team: 'Shivalik' },
   ],
 
+  // `at` = start time in Asia/Kolkata; the bot sends a reminder in the 24h before it.
   // Max 4 upcoming events + "Tell me about new events" (10 rows total allowed).
   EVENTS: [
-    { id: 'rev', t: 'Real Estate ni Vaato', d: 'Sat 5 Dec · 4 to 6 PM · SIRE, Ambli', date: 'Sat 5 Dec', time: '4 to 6 PM', venue: 'SIRE, Ambli', full: 'Real Estate ni Vaato' },
-    { id: 'rwc', t: 'Writers & Creators Meet', d: 'Tue 8 Dec · 11 AM · SIRE, Ambli', date: 'Tue 8 Dec', time: '11 AM', venue: 'SIRE, Ambli', full: 'R Writers & Content Creators Meet' },
-    { id: 'mc', t: 'Land Markets Masterclass', d: 'Wed 9 Dec · 9 AM to 12 PM · SIRE, Ambli', date: 'Wed 9 Dec', time: '9 AM to 12 PM', venue: 'SIRE, Ambli', full: 'Masterclass: The Future of Land Markets' },
-    { id: 'genre', t: 'GEN-RE', d: 'Sat 9 Jan 2027 · 4 to 6 PM · SIRE, Ambli', date: 'Sat 9 Jan', time: '4 to 6 PM', venue: 'SIRE, Ambli', full: 'GEN-RE' },
+    { id: 'rev', at: '2026-12-05T16:00', t: 'Real Estate ni Vaato', d: 'Sat 5 Dec · 4 to 6 PM · SIRE, Ambli', date: 'Sat 5 Dec', time: '4 to 6 PM', venue: 'SIRE, Ambli', full: 'Real Estate ni Vaato' },
+    { id: 'rwc', at: '2026-12-08T11:00', t: 'Writers & Creators Meet', d: 'Tue 8 Dec · 11 AM · SIRE, Ambli', date: 'Tue 8 Dec', time: '11 AM', venue: 'SIRE, Ambli', full: 'R Writers & Content Creators Meet' },
+    { id: 'mc', at: '2026-12-09T09:00', t: 'Land Markets Masterclass', d: 'Wed 9 Dec · 9 AM to 12 PM · SIRE, Ambli', date: 'Wed 9 Dec', time: '9 AM to 12 PM', venue: 'SIRE, Ambli', full: 'Masterclass: The Future of Land Markets' },
+    { id: 'genre', at: '2027-01-09T16:00', t: 'GEN-RE', d: 'Sat 9 Jan 2027 · 4 to 6 PM · SIRE, Ambli', date: 'Sat 9 Jan', time: '4 to 6 PM', venue: 'SIRE, Ambli', full: 'GEN-RE' },
   ],
+  // "We'll remind you a day before" (prototype, event confirmation). Inside WhatsApp's 24h window the bot sends
+  // the reminder as a free message; outside it, it sends this approved Utility template (exact text in SETUP.md).
+  // Set templateName to '' to skip reminders for people outside the window.
+  eventReminder: { templateName: 'genre_event_reminder', languageCode: 'en' },
   EVENTS_NOTIFY: { id: 'notify', t: 'Tell me about new events', d: 'Get invites here on WhatsApp' },
 
   LEARN: [

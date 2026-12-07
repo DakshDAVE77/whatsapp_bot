@@ -1,6 +1,7 @@
 // End-to-end: Cloud API webhook payloads in -> WhatsApp messages out -> Google Sheet rows.
 
 const test = require('node:test');
+const { mock } = test;
 const assert = require('node:assert/strict');
 const crypto = require('node:crypto');
 const C = require('../src/content');
@@ -246,4 +247,60 @@ test('Cloud API payloads for every message kind', () => {
   const doc = buildMessage(PHONE, { doc: { url: 'https://x/b.pdf', filename: 'B.pdf' } });
   assert.equal(doc.type, 'document');
   assert.equal(buildMessage(PHONE, { text: 'plain' }).type, 'text');
+});
+
+test('event reminder: free text inside 24h window, template outside, never twice', async () => {
+  mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-12-07T12:00:00+05:30') }); // before "rwc", after "rev"
+  try {
+  const t = await setup();
+  const register = async (phone) => {
+    const u = t.user(phone);
+    await u.text('hi');
+    await u.tap('Start');
+    await u.pick('Upcoming events');
+    await u.pick('Writers & Creators Meet');
+    await u.tap('Register me');
+    if (t.store.get(phone).step !== 'CONFIRM') await u.tap('Yes'); // name confirmation
+    return u;
+  };
+  const OTHER = '919123456789';
+  const u = await register(PHONE);
+  await register(OTHER);
+  assert.deepEqual(t.store.get(PHONE).evRegs.map((r) => r.id), ['rwc']);
+
+  const start = Date.parse('2026-12-08T11:00:00+05:30');
+  t.store.save({ ...t.store.get(PHONE), lastInboundMs: start - 10 * 3600e3 }); // chatted recently
+  t.store.save({ ...t.store.get(OTHER), lastInboundMs: start - 40 * 3600e3 }); // window closed
+  const at = (h) => new Date(start - h * 3600e3);
+
+  assert.equal(await t.bot.runEventReminders(at(25)), 0); // too early
+  C.eventReminder.templateName = ''; // first: no template configured
+  assert.equal(await t.bot.runEventReminders(at(2)), 1); // PHONE gets the free message; OTHER skipped
+  assert.equal(u.last().text, "Hi Riya, a reminder that you're registered for:\n\n*R Writers & Content Creators Meet*\nTue 8 Dec, 11 AM\nSIRE, Ambli\n\nSee you there!");
+  assert.deepEqual(u.last().buttons.map((b) => b.title), ['Back to menu', 'All done']);
+  assert.equal(await t.bot.runEventReminders(at(1)), 0); // never twice
+  assert.equal(t.wa.sent.some((s) => s.template), false);
+
+  C.eventReminder.templateName = 'event_reminder';
+  try {
+    t.store.save({ ...t.store.get(OTHER), evRegs: [{ id: 'rwc', reminded: false }] });
+    assert.equal(await t.bot.runEventReminders(at(1)), 1);
+    const tpl = t.wa.sent.find((s) => s.template && s.to === OTHER).template;
+    assert.equal(tpl.name, 'event_reminder');
+    assert.deepEqual(tpl.bodyParams, ['Riya', 'R Writers & Content Creators Meet', 'Tue 8 Dec, 11 AM', 'SIRE, Ambli']);
+  } finally { C.eventReminder.templateName = 'genre_event_reminder'; }
+  } finally { mock.timers.reset(); }
+});
+
+test('event list hides events that have started', async () => {
+  mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-12-08T11:00:00+05:30') });
+  try {
+    const t = await setup();
+    const u = t.user();
+    await u.text('hi');
+    await u.tap('Start');
+    await u.pick('Upcoming events');
+    const titles = u.last().list.sections.flatMap((s) => s.rows).map((r) => r.title);
+    assert.deepEqual(titles, ['Land Markets Masterclass', 'GEN-RE', 'Tell me about new events']);
+  } finally { mock.timers.reset(); }
 });

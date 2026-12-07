@@ -4,7 +4,7 @@ const crypto = require('node:crypto');
 const express = require('express');
 const { createEngine, validateContent } = require('./engine');
 const { createInviter } = require('./invites');
-const { formatTs } = require('./util');
+const { formatTs, cleanTemplateParam } = require('./util');
 
 const IGNORED = new Set(['reaction', 'system', 'ephemeral', 'request_welcome', 'errors', 'unsupported']);
 const WINDOW_MS = 24 * 3600e3;
@@ -120,6 +120,38 @@ function createApp({ store, wa, content: C, env, files = null, log = console }) 
     return sent;
   }
 
+  /** "We'll remind you a day before": reminders for registered events. */
+  async function runEventReminders(now = new Date()) {
+    let sent = 0;
+    for (const S of store.all()) {
+      if (!engine.eventReminders(S, now)) continue;
+      await enqueue(S.phone, async () => {
+        const r = engine.eventReminders(store.get(S.phone), now); // re-check inside the queue
+        if (!r) return;
+        const tpl = C.eventReminder?.templateName;
+        if (!r.inWindow && !tpl) {
+          log.warn?.(`[${S.phone}] event reminder skipped: outside 24h window and no eventReminder.templateName`);
+        } else {
+          for (let k = 0; k < r.due.length; k++) {
+            const ev = r.due[k];
+            try {
+              if (r.inWindow) await wa.send(S.phone, r.out[k]);
+              else {
+                await wa.sendTemplate(S.phone, {
+                  name: tpl, languageCode: C.eventReminder.languageCode || 'en',
+                  bodyParams: [r.name, ev.full, `${ev.date}, ${ev.time}`, ev.venue].map((v) => cleanTemplateParam(v, '-')),
+                });
+              }
+              sent++;
+            } catch (e) { log.error?.(`[${S.phone}] event reminder failed (${e.code}): ${e.message}`); }
+          }
+        }
+        store.save(r.S); // mark reminded either way, so a failure doesn't resend every minute
+      });
+    }
+    return sent;
+  }
+
   /** Send replies your team typed in the Inbox tab. "/done" hands the chat back to the bot. */
   async function runInboxReplies(now = new Date()) {
     const replies = await store.poll();
@@ -154,6 +186,7 @@ function createApp({ store, wa, content: C, env, files = null, log = console }) 
     try {
       await runInboxReplies();
       await runNudges();
+      await runEventReminders();
     } catch (e) {
       log.error?.(`background tick: ${e.message}`);
     } finally {
@@ -228,7 +261,7 @@ function createApp({ store, wa, content: C, env, files = null, log = console }) 
   app.use('/admin', admin);
   app.use((err, req, res, next) => { log.error?.(err.stack || err.message); res.status(500).json({ error: err.message }); });
 
-  return { app, processWebhook, inviter, engine, tick, runNudges, runInboxReplies };
+  return { app, processWebhook, inviter, engine, tick, runNudges, runInboxReplies, runEventReminders };
 }
 
 async function main() {

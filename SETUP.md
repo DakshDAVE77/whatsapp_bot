@@ -41,9 +41,19 @@ Type a number to tap an option; `/cv` sends a PDF, `/pin` shares a location and 
    Set expiry to **Never**, with permissions `whatsapp_business_messaging` and `whatsapp_business_management` → `WHATSAPP_TOKEN`.
 5. **App settings → Basic → App secret** → `APP_SECRET`.
 6. **WhatsApp Manager → Payment settings → add a payment method**. This is only needed for the paid template.
-7. Switch **App mode → Live**. This needs a Privacy Policy URL in App settings → Basic (shivalikgroup.com/privacy).
+7. Switch **App mode → Live**. This needs a Privacy Policy URL in App settings → Basic (shivalikgroup.com/privacy-policy).
 
-## 2. Welcome template (only if you'll message people first)
+## 2. Message templates
+
+**Quickest:** put `WHATSAPP_BUSINESS_ACCOUNT_ID` (shown on WhatsApp → API Setup) in `.env`, then:
+```powershell
+npm run templates               # dry run: shows what exists and what's missing
+npm run templates -- --confirm  # submits both templates below for approval
+```
+It submits them without the optional image header; add that in WhatsApp Manager if you want it.
+Or create them by hand in WhatsApp Manager, as below.
+
+### Welcome template (only if you'll message people first)
 
 WhatsApp Manager → **Message templates → Create**
 
@@ -62,7 +72,7 @@ Hi {{1}}, thanks for coming to GEN-RE.
 
 Tell us what you're looking for and we'll connect you with the right team. It takes about a minute.
 
-We save your name, number and answers only to respond to you, and delete them on request. Privacy: shivalikgroup.com/privacy
+We save your name, number and answers only to respond to you, and delete them on request. Privacy: shivalikgroup.com/privacy-policy
 
 You must be 18 or older to continue.
 ```
@@ -70,6 +80,34 @@ You must be 18 or older to continue.
 **Cost:** "Tell us what you're looking for" invites people into the conversation, so Meta will most likely classify this template as
 **Marketing** (about ₹0.86 per person) rather than Utility (about ₹0.12). Meta decides at approval.
 The free QR/link route avoids this cost completely.
+
+### Event reminder template (for "We'll remind you a day before")
+
+People usually register days before an event, so their free 24-hour window has closed by reminder time.
+The bot then sends this template about 24 hours before the event. Submit it together with the welcome template.
+
+| Field | Value |
+|---|---|
+| Name | `genre_event_reminder` (must match `eventReminder.templateName` in `src/content.js`) |
+| Category | **Utility** (it's about something they signed up for) |
+| Language | English (`en`) |
+| Footer | `Reply STOP to opt out` |
+| Buttons | None |
+
+Body (the same event card the bot shows when people register):
+```
+Hi {{1}}, a reminder that you're registered for:
+
+*{{2}}*
+{{3}}
+{{4}}
+
+See you there!
+```
+Sample values for Meta's review: `Riya`, `R Writers & Content Creators Meet`, `Tue 8 Dec, 11 AM`, `SIRE, Ambli`.
+
+**Cost:** about ₹0.12 per reminder (Utility). If someone messaged within the last 24 hours, the reminder is free.
+Each event in `EVENTS` needs an `at:` start time (`'2026-12-08T11:00'`, India time) for this to work.
 
 ## 3. Google Sheet and Drive (15 min)
 
