@@ -157,15 +157,15 @@ Run `npm test` afterwards. It fails with a clear message if a title is too long 
 ## 5b. Or host free on Oracle Cloud (Always Free)
 
 1. cloud.oracle.com → sign up (card for verification only, home region **India West (Mumbai)** or **Hyderabad**).
-2. **Compute → Instances → Create**: image **Ubuntu 22.04/24.04**, shape **VM.Standard.E2.1.Micro** or **Ampere A1 (1 OCPU, 6 GB)**
+2. **Compute → Instances → Create**: image **Oracle Linux 9** or **Ubuntu** (user `opc` or `ubuntu`), shape **VM.Standard.E2.1.Micro** or **Ampere A1 (1 OCPU, 6 GB)**
    (both Always Free). Upload your SSH public key. Note the **public IP**.
 3. **Networking → the instance's VCN → Default Security List → Add ingress rules**: source `0.0.0.0/0`, TCP ports **80** and **443**.
 4. From this folder:
    ```powershell
-   scp -i $HOME\.ssh\oracle.key .env ubuntu@PUBLIC_IP:~/bot.env
+   scp -i $HOME\.ssh\oracle.key .env opc@PUBLIC_IP:~/bot.env
    ```
    ```powershell
-   ssh -i $HOME\.ssh\oracle.key ubuntu@PUBLIC_IP "curl -fsSL https://raw.githubusercontent.com/DakshDAVE77/whatsapp_bot/main/deploy/oracle-setup.sh | bash"
+   ssh -i $HOME\.ssh\oracle.key opc@PUBLIC_IP "curl -fsSL https://raw.githubusercontent.com/DakshDAVE77/whatsapp_bot/main/deploy/oracle-setup.sh | bash"
    ```
    It installs Node 22 and Caddy, starts the bot as a service and prints the webhook URL
    (`https://PUBLIC-IP-WITH-DASHES.sslip.io/webhook`, free HTTPS). Run the `ssh` line again after every `git push` to update.

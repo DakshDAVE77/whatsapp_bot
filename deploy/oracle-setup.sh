@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# One-command install / update of the bot on an Oracle Cloud (Always Free) Ubuntu VM.
+# One-command install / update of the bot on an Oracle Cloud (Always Free) VM (Ubuntu or Oracle Linux).
 #
 #   First time (from your PC):
-#     scp -i KEY .env ubuntu@IP:~/bot.env
-#     ssh -i KEY ubuntu@IP 'curl -fsSL https://raw.githubusercontent.com/DakshDAVE77/whatsapp_bot/main/deploy/oracle-setup.sh | bash'
+#     scp -i KEY .env opc@IP:~/bot.env
+#     ssh -i KEY opc@IP 'curl -fsSL https://raw.githubusercontent.com/DakshDAVE77/whatsapp_bot/main/deploy/oracle-setup.sh | bash'
 #   Update after a git push: run the same ssh line again.
 #
 # Result: the bot runs as a systemd service (restarts on crash/reboot) behind Caddy,
@@ -17,17 +17,33 @@ ME=$(id -un)
 
 need() { command -v "$1" >/dev/null 2>&1; }
 
-# --- packages: git, Node 22, Caddy ---
-if ! need node || [[ $(node -v) != v22* ]]; then
-  curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash -
-  sudo apt-get install -y nodejs git
+# --- packages: git, Node 22, Caddy (Ubuntu or Oracle Linux) ---
+if need apt-get; then
+  if ! need node || [[ $(node -v) != v22* ]]; then
+    curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash -
+    sudo apt-get install -y nodejs git
+  fi
+  if ! need caddy; then
+    sudo apt-get install -y debian-keyring debian-archive-keyring apt-transport-https curl gnupg
+    curl -1sLf https://dl.cloudsmith.io/public/caddy/stable/gpg.key | sudo gpg --dearmor --yes -o /usr/share/keyrings/caddy-stable-archive-keyring.gpg
+    curl -1sLf https://dl.cloudsmith.io/public/caddy/stable/debian.deb.txt | sudo tee /etc/apt/sources.list.d/caddy-stable.list >/dev/null
+    sudo apt-get update && sudo apt-get install -y caddy
+  fi
+else
+  if ! need node || [[ $(node -v) != v22* ]]; then
+    curl -fsSL https://rpm.nodesource.com/setup_22.x | sudo bash -
+    sudo dnf install -y nodejs
+  fi
+  need git || sudo dnf install -y git
+  if ! need caddy; then
+    sudo dnf install -y 'dnf-command(copr)'
+    sudo dnf copr enable -y @caddy/caddy epel-9-$(uname -m)
+    sudo dnf install -y caddy
+  fi
+  # SELinux: let Caddy connect to the bot on localhost:3000
+  if need setsebool; then sudo setsebool -P httpd_can_network_connect 1; fi
 fi
-if ! need caddy; then
-  sudo apt-get install -y debian-keyring debian-archive-keyring apt-transport-https curl gnupg
-  curl -1sLf https://dl.cloudsmith.io/public/caddy/stable/gpg.key | sudo gpg --dearmor --yes -o /usr/share/keyrings/caddy-stable-archive-keyring.gpg
-  curl -1sLf https://dl.cloudsmith.io/public/caddy/stable/debian.deb.txt | sudo tee /etc/apt/sources.list.d/caddy-stable.list >/dev/null
-  sudo apt-get update && sudo apt-get install -y caddy
-fi
+sudo systemctl enable --now caddy
 
 # --- code ---
 if [[ -d $DIR/.git ]]; then
@@ -42,14 +58,19 @@ if [[ -f ~/bot.env ]]; then mv ~/bot.env "$DIR/.env"; fi
 [[ -f $DIR/.env ]] || { echo "No $DIR/.env: copy your .env to ~/bot.env first (see top of this script)." >&2; exit 1; }
 chmod 600 "$DIR/.env"
 
-# --- firewall: Oracle's Ubuntu image rejects everything except SSH ---
-for p in 80 443; do
-  if ! sudo iptables -C INPUT -p tcp --dport $p -j ACCEPT 2>/dev/null; then
-    n=$(sudo iptables -L INPUT --line-numbers | awk '/REJECT/{print $1; exit}')
-    sudo iptables -I INPUT "${n:-1}" -p tcp --dport $p -j ACCEPT
-  fi
-done
-if need netfilter-persistent; then sudo netfilter-persistent save >/dev/null; fi
+# --- firewall: Oracle images block everything except SSH ---
+if need firewall-cmd && sudo firewall-cmd --state >/dev/null 2>&1; then
+  sudo firewall-cmd --permanent --add-service=http --add-service=https >/dev/null
+  sudo firewall-cmd --reload >/dev/null
+else
+  for p in 80 443; do
+    if ! sudo iptables -C INPUT -p tcp --dport $p -j ACCEPT 2>/dev/null; then
+      n=$(sudo iptables -L INPUT --line-numbers | awk '/REJECT/{print $1; exit}')
+      sudo iptables -I INPUT "${n:-1}" -p tcp --dport $p -j ACCEPT
+    fi
+  done
+  if need netfilter-persistent; then sudo netfilter-persistent save >/dev/null; fi
+fi
 
 # --- HTTPS reverse proxy ---
 IP=$(curl -fsS https://api.ipify.org)
@@ -69,7 +90,7 @@ Wants=network-online.target
 [Service]
 User=$ME
 WorkingDirectory=$DIR
-ExecStart=/usr/bin/node src/server.js
+ExecStart=$(command -v node) src/server.js
 Restart=always
 RestartSec=5
 Environment=NODE_ENV=production
