@@ -64,7 +64,8 @@ async function api(method, path, body) {
   }
   const confirm = process.argv.includes('--confirm');
   const existing = (await api('GET', `/${waba}/message_templates?fields=name,language,status,category&limit=200`)).data || [];
-  for (const t of TEMPLATES) {
+  const only = (process.argv.find((a) => a.startsWith('--only=')) || '').slice(7); // e.g. --only=genre_welcome
+  for (const t of TEMPLATES.filter((x) => !only || x.name === only)) {
     const found = existing.find((x) => x.name === t.name && x.language === t.language);
     if (found) { console.log(`${t.name}: already in Meta, status ${found.status} (${found.category})`); continue; }
     if (!confirm) { console.log(`${t.name}: missing, would submit as ${t.category}`); continue; }
