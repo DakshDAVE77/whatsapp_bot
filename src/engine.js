@@ -461,6 +461,8 @@ function createEngine(C, deps = {}) {
       if (u === 'STATUS' || u === '/STATUS') { status(); return { S, out, effects }; }
       if (u === 'HELP' || u === '/HELP') { handover(); return { S, out, effects }; }
       if (u === '/EVENTS') { startPath('EV'); return { S, out, effects }; }
+      // Demo / re-entry: GENRE (or GEN-RE) shows the GEN-RE welcome again, even for people who already used the bot.
+      if (/^\/?GEN-?RE$/.test(u)) { S.door = 'qr'; S.path = null; S.a = {}; S.handover = false; S.step = null; ask('WELCOME'); return { S, out, effects }; }
       if (u === 'BACK') {
         const prev = S.hist.pop();
         if (prev) ask(prev, false);

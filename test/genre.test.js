@@ -28,4 +28,10 @@ test('GEN-RE demo: Start -> domain -> who -> want -> R opportunities + R app', (
   assert.equal(req.path, 'GR');
   assert.equal(req.team, 'Land / BD');
   assert.match(req.details, /You are: Student\nLooking for: Internship/);
+
+  // Typing GENRE afterwards restarts the demo from the welcome.
+  m = send({ kind: 'text', value: 'genre' });
+  assert.match(m.text, /thank you for attending GEN-RE/);
+  m = send({ kind: 'button', id: btnId(m, 'Start') });
+  assert.equal(m.text, 'Which domain interests you most?');
 });
