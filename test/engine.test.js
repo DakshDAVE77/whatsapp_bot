@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const C = require('../src/content');
+const C = { ...require('../src/content'), startPath: '' }; // these tests cover the full menu
 const { createEngine, validateContent, blankState } = require('../src/engine');
 
 const P = '919876543210';
@@ -68,13 +68,13 @@ test('every step renders within WhatsApp limits', () => {
 test('QR welcome -> internship -> CV document -> name -> summary -> submit', () => {
   const h = harness();
   h.type("Hi, I'm at GEN-RE");
-  assert.match(h.last().text, /thanks for coming to GEN-RE/);
+  assert.match(h.last().text, /thank you for attending GEN-RE/);
   assert.equal(h.S.door, 'qr');
   h.tapBtn('Start');
   assert.ok(h.S.consentAt);
   assert.equal(h.last().list.button, 'See options');
   h.pick('Internship');
-  h.pick('Technology & PropTech');
+  h.pick('Technology');
   h.tapBtn('Within 30 days');
   h.tapBtn('3 months');
   h.tapBtn('Full-time');
@@ -82,13 +82,13 @@ test('QR welcome -> internship -> CV document -> name -> summary -> submit', () 
   h.send({ kind: 'doc', value: 'Riya_CV.pdf', link: 'https://drive/cv' });
   assert.match(h.last().text, /save your name as Riya Patel/);
   h.tapBtn('Yes');
-  assert.match(h.last().text, /Area: \*Technology & PropTech\*/);
+  assert.match(h.last().text, /Area: \*Technology\*/);
   assert.match(h.last().text, /CV: \*Received\*/);
   h.tapBtn('Submit');
   assert.match(h.last().text, /Done, Riya\. Your reference is \*IN-0001\*/);
-  assert.match(h.last().text, /Technology & PropTech team/);
+  assert.match(h.last().text, /Technology team/);
   const req = h.effects().find((e) => e.type === 'request');
-  assert.equal(req.team, 'Technology & PropTech');
+  assert.equal(req.team, 'Technology');
   assert.equal(req.documentLink, 'https://drive/cv');
   assert.match(req.details, /Duration: 3 months/);
   assert.equal(h.S.step, 'CONFIRM');
@@ -118,7 +118,7 @@ test('edit from summary returns to summary', () => {
   const h = harness();
   begin(h);
   h.pick('Job');
-  h.pick('Finance & Investment');
+  h.pick('Capital');
   h.tapBtn('2 to 5 years');
   h.tapBtn('Right away');
   h.tapBtn('Send later');
@@ -187,7 +187,7 @@ test('old button from an earlier question re-asks the current one', () => {
   begin(h);
   h.pick('Internship');
   const areaMsg = h.last();
-  h.pick('Marketing & Media');
+  h.pick('Marketing & Writing');
   h.send({ kind: 'list', id: areaMsg.list.sections[0].rows[0].id });
   assert.match(h.log.at(-1).out[0].text, /earlier question/);
   assert.equal(h.S.step, 'IN_START');
@@ -269,7 +269,7 @@ test('reminder after 2 hours of silence, once per step; Continue resumes', () =>
   const h = harness();
   begin(h);
   h.pick('Internship');
-  h.pick('Finance & Investment');
+  h.pick('Capital');
   const now = new Date(h.S.lastInboundMs + 121 * 60e3);
   const n = h.engine.nudge(h.S, now);
   assert.match(n.out[0].text, /You're 4 steps from done/);
@@ -308,7 +308,7 @@ test('coming back with no requests goes straight to the menu', () => {
 test('known contact (name from the sheet) skips the name question', () => {
   const h = harness({ state: { name: 'Aman' } });
   h.type('hi');
-  assert.match(h.last().text, /^Hi Aman, thanks/);
+  assert.match(h.last().text, /^Hi Aman, thank you/);
   h.tapBtn('Start');
   h.pick('Buy or lease property');
   h.pick('Home');

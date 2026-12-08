@@ -39,16 +39,21 @@ function createEngine(C, deps = {}) {
   // ------------------------------------------------------------------
   const STEPS = {
     WELCOME: { msg: (S) => {
-      const g = S.door === 'web' ? `thanks for reaching out to ${C.business}.` : 'thanks for coming to GEN-RE.';
+      const g = S.door === 'web' ? `thanks for reaching out to ${C.business}.` : 'thank you for attending GEN-RE!';
       const hi = S.name ? `Hi ${S.name}, ${g}` : `Hi, ${g}`;
       return {
         image: S.door !== 'web' ? C.links.welcomeImage : '',
-        text: `${hi}\n\nTell us what you're looking for and we'll connect you with the right team. It takes about a minute.\n\nWe save your name, number and answers only to respond to you, and delete them on request. Privacy: ${C.links.privacy}\n\nYou must be 18 or older to continue.`,
+        text: `${hi}\n\n${C.startPath && S.door !== 'web' ? "Let's find the right opportunity for you in real estate." : "Tell us what you're looking for and we'll connect you with the right team."} It takes about a minute.\n\nWe save your name, number and answers only to respond to you, and delete them on request. Privacy: ${C.links.privacy}\n\nYou must be 18 or older to continue.`,
         buttons: [A.start, A.u18],
       };
     } },
     MENU: { msg: () => listMsg('What are you looking for?', 'See options', C.MENU, 'Find your path', 'Type MENU anytime'),
       on: (S, i, x) => x.startPath(i.value) },
+
+    // GEN-RE demo: domain, who, what -> R opportunities + R app
+    GR_DOMAIN: { msg: () => listMsg('Which domain interests you most?', 'Choose domain', [{ title: 'Opportunities', rows: C.DOMAINS }]), on: (S, i, x) => { S.a.area = i.row.t; x.next('GR_WHO'); } },
+    GR_WHO: { msg: { text: 'What describes you best?', buttons: ['Student', 'Professional', 'Business owner'] }, on: (S, i, x) => { S.a.who = i.value; x.next('GR_WANT'); } },
+    GR_WANT: { msg: () => listMsg('What are you looking for?', 'Choose one', [{ title: '', rows: C.GR_WANT }]), on: (S, i, x) => { S.a.want = i.row.t; x.finish(); } },
 
     // Internship
     IN_AREA: { msg: () => listMsg('Which area do you want to intern in?', 'Choose area', [{ title: '', rows: C.DOMAINS }]), on: (S, i, x) => { S.a.area = i.row.t; x.next('IN_START'); } },
@@ -162,7 +167,7 @@ function createEngine(C, deps = {}) {
     CONFIRM: {},
   };
 
-  const PATH_FIRST = { IN: 'IN_AREA', JB: 'JB_AREA', LR: 'LR_WHAT', CP: 'CP_AS', SP: 'SP_CAT', LD: 'LD_ROLE', IV: 'IV_TYPE', BY: 'BY_NEED', EV: 'EV_PICK', TK: 'TK_Q' };
+  const PATH_FIRST = { IN: 'IN_AREA', JB: 'JB_AREA', LR: 'LR_WHAT', CP: 'CP_AS', SP: 'SP_CAT', LD: 'LD_ROLE', IV: 'IV_TYPE', BY: 'BY_NEED', EV: 'EV_PICK', TK: 'TK_Q', GR: 'GR_DOMAIN' };
   const SUMMARY_PATHS = ['IN', 'JB', 'SP', 'LD'];
   const KEYWORDS = [[/intern/i, 'IN'], [/\b(job|career|hiring|work at)\b/i, 'JB'], [/(course|learn|sire|study)/i, 'LR'], [/(broker|channel|\bcp\b|refer)/i, 'CP'], [/(vendor|supplier|contractor|agency|supply)/i, 'SP'], [/(land|\bjv\b|joint)/i, 'LD'], [/(invest|fund|aif)/i, 'IV'], [/(buy|flat|apartment|office|lease)/i, 'BY'], [/event/i, 'EV']];
 
@@ -183,6 +188,7 @@ function createEngine(C, deps = {}) {
     if (S.path === 'BY') L.push(['Looking for', a.need], ['When', a.when]);
     if (S.path === 'EV' && a.ev) L.push(['Event', a.ev.full], ['When', `${a.ev.date}, ${a.ev.time}`], ['Venue', a.ev.venue]);
     if (S.path === 'TK') L.push(['Question', a.q], ['Reach via', a.how]);
+    if (S.path === 'GR') L.push(['Domain', a.area], ['You are', a.who], ['Looking for', a.want]);
     return L.filter(([, v]) => v !== undefined && v !== '');
   }
   function editRows(S) {
@@ -290,10 +296,18 @@ function createEngine(C, deps = {}) {
         case 'BY': msg = { text: `Thanks, ${n}. Our sales team will call you within 1 working day. Your reference is *${r}*.`, buttons: [A.menu, A.done] }; break;
         case 'EV': msg = { text: `You're registered, ${n}. See you on ${a.ev.date} at ${a.ev.venue}. We'll remind you a day before.`, buttons: [A.menu, A.done] }; break;
         case 'TK': msg = { text: `Thanks, ${n}. A team member will reply within 1 working day.`, buttons: [A.menu, A.done] }; break;
+        case 'GR': {
+          const L = C.links;
+          const text = [`Thanks, ${n}! Your reference is *${r}*.`,
+            L.rosOpportunities ? `See the *${a.area}* opportunities on R, the Real Estate OS:\n${L.rosOpportunities}` : `Our ${a.area} team will share the right opportunities with you here.`,
+            L.rApp ? 'Join the R app to apply, get updates and track your application.' : ''].filter(Boolean).join('\n\n');
+          msg = L.rApp ? { text, cta: { label: 'Join the R app', url: L.rApp } } : { text, buttons: [A.menu, A.done] };
+          break;
+        }
         default: msg = { text: 'Thanks!', buttons: [A.menu, A.done] };
       }
-      const team = S.path === 'IN' || S.path === 'JB' ? a.area : S.path === 'SP' ? a.team : C.TEAMS[S.path];
-      const primary = { IN: a.area, JB: a.area, LR: a.interest, CP: a.zone, SP: a.cat, LD: [a.role, a.deal].filter(Boolean).join(', '), IV: a.type, BY: a.need, EV: a.ev && a.ev.full, TK: a.q }[S.path] || '';
+      const team = S.path === 'IN' || S.path === 'JB' || S.path === 'GR' ? a.area : S.path === 'SP' ? a.team : C.TEAMS[S.path];
+      const primary = { IN: a.area, JB: a.area, LR: a.interest, CP: a.zone, SP: a.cat, LD: [a.role, a.deal].filter(Boolean).join(', '), IV: a.type, BY: a.need, EV: a.ev && a.ev.full, TK: a.q, GR: a.area }[S.path] || '';
       effect({
         type: 'request', ref: r, path: S.path, pathLabel: C.PATH_LABELS[S.path] || S.path,
         team: team || '', primary,
@@ -364,7 +378,7 @@ function createEngine(C, deps = {}) {
 
     function doAction(id) {
       switch (id) {
-        case 'start': S.consentAt = S.consentAt || ts; S.step = null; return ask('MENU');
+        case 'start': S.consentAt = S.consentAt || ts; S.step = null; return C.startPath && S.door !== 'web' ? startPath(C.startPath) : ask('MENU');
         case 'under18': S.under18 = true; S.step = null; S.path = null; return under18Reply(true);
         case 'menu': S.handover = false; return ask('MENU');
         case 'done': S.step = null; S.path = null; return botRaw({ text: 'Thanks! Type MENU anytime to start again.' });

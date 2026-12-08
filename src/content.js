@@ -18,6 +18,8 @@ module.exports = {
     eventsPage: 'https://shivalik.institute', // "See events" button for under-18s
     brochurePdf: '', // SIRE Course Brochure PDF, sent on "Send details"
     brochureName: 'SIRE Course Brochure.pdf',
+    rosOpportunities: '', // R (Real Estate OS) opportunities page, sent at the end of the GEN-RE flow
+    rApp: '', // R app sign-up / download link (shown as the "Join the R app" button)
   },
 
   // Paid invite template you send first to people on the Contacts tab (see SETUP.md for the exact text).
@@ -45,17 +47,28 @@ module.exports = {
   // Reference numbers: IN-0001, JB-0001 ... (per path, continue from the sheet)
   refStart: 1,
 
+  // GEN-RE "Opportunity" domains (whiteboard). Max 10 rows.
   DOMAINS: [
-    { id: 'strat', t: 'Strategy & Development', d: "Founder's Office, feasibility, business planning, new projects" },
-    { id: 'land', t: 'Land, Approvals & Legal', d: 'Land deals, title checks, approvals, RERA, documentation' },
-    { id: 'arch', t: 'Architecture & Design', d: 'Architecture, interiors, planning, design coordination' },
-    { id: 'cons', t: 'Construction & Projects', d: 'Site execution, project management, procurement, materials' },
-    { id: 'sales', t: 'Sales & Channel Partners', d: 'Selling homes, offices and plots; broker and channel network' },
-    { id: 'mkt', t: 'Marketing & Media', d: 'Brand, content, digital, PR, events' },
-    { id: 'fin', t: 'Finance & Investment', d: 'Accounts, project finance, fund, investor relations' },
-    { id: 'tech', t: 'Technology & PropTech', d: 'R (Real Estate OS), product, data, AI, automation' },
-    { id: 'prop', t: 'Property & Asset Mgmt', d: 'Leasing, facility management, asset management' },
-    { id: 'unsure', t: 'Not sure yet', d: "We'll help you choose after a short call" },
+    { id: 'sales', t: 'Sales', d: 'Selling homes, offices and plots; channel partners' },
+    { id: 'mkt', t: 'Marketing & Writing', d: 'Brand, content, writing, digital, PR, events' },
+    { id: 'cap', t: 'Capital', d: 'Fund, investments, project finance, investor relations' },
+    { id: 'tech', t: 'Technology', d: 'R (Real Estate OS), product, data, AI, automation' },
+    { id: 'land', t: 'Land / BD', d: 'Land deals, business development, new projects' },
+    { id: 'cons', t: 'Construction', d: 'Site execution, project management, procurement' },
+    { id: 'legal', t: 'Compliance & Legal', d: 'Title checks, approvals, RERA, documentation' },
+    { id: 'asset', t: 'Asset Management', d: 'Leasing, facility and asset management' },
+    { id: 'furn', t: 'Furniture', d: 'Furniture, interiors and fit-outs' },
+    { id: 'dev', t: 'Developers', d: 'Developers partnering with us on projects' },
+  ],
+
+  // GEN-RE demo flow: "Start" goes straight to these questions instead of the menu
+  // (set startPath to '' to show the full menu again). The website door always gets the menu.
+  startPath: 'GR',
+  GR_WANT: [
+    { id: 'in', t: 'Internship', d: 'For students and fresh graduates' },
+    { id: 'jb', t: 'Job', d: 'Full-time roles' },
+    { id: 'lr', t: 'Learn real estate', d: 'Courses and masterclasses at SIRE' },
+    { id: 'pt', t: 'Partner with us', d: 'Business, supply, land or investment' },
   ],
 
   MENU: [
@@ -141,14 +154,15 @@ module.exports = {
   // Which team each request goes to (used for the team tabs in the sheet).
   TEAMS: {
     LD: 'Land Acquisition', IV: 'Fund', BY: 'Sales', CP: 'Channel Partners',
-    LR: 'SIRE', EV: 'Events', TK: 'Support',
+    LR: 'SIRE', EV: 'Events', TK: 'Support', GR: 'GEN-RE',
   },
 
   PATH_LABELS: {
     IN: 'Internship', JB: 'Job', LR: 'Learn real estate', CP: 'Channel partner', SP: 'Supply or service',
     LD: 'Land or project', IV: 'Invest with us', BY: 'Buy or lease', EV: 'Event registration', TK: 'Talk to a person',
+    GR: 'GEN-RE opportunity',
   },
 
   // Step counts used for "You're N steps from done".
-  PATH_STEPS: { IN: 5, JB: 4, SP: 4, LD: 5, CP: 3, LR: 2, IV: 2, BY: 2, EV: 2, TK: 2 },
+  PATH_STEPS: { IN: 5, JB: 4, SP: 4, LD: 5, CP: 3, LR: 2, IV: 2, BY: 2, EV: 2, TK: 2, GR: 3 },
 };

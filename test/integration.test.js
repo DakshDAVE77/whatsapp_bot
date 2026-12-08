@@ -4,7 +4,7 @@ const test = require('node:test');
 const { mock } = test;
 const assert = require('node:assert/strict');
 const crypto = require('node:crypto');
-const C = require('../src/content');
+const C = { ...require('../src/content'), startPath: '' }; // these tests cover the full menu
 const { Store } = require('../src/store');
 const { createApp } = require('../src/server');
 const { buildMessage } = require('../src/whatsapp');
@@ -53,10 +53,10 @@ test('QR visitor: internship with CV -> Contacts, Requests, Responses filled; re
   const t = await setup([['Name', 'Phone Number', 'College'], ['Aman Gupta', '91234 56789', 'NIT']]);
   const u = t.user();
   await u.text("Hi, I'm at GEN-RE");
-  assert.match(u.last().text, /thanks for coming to GEN-RE/);
+  assert.match(u.last().text, /thank you for attending GEN-RE/);
   await u.tap('Start');
   await u.pick('Internship');
-  await u.pick('Marketing & Media');
+  await u.pick('Marketing & Writing');
   await u.tap('Within 30 days');
   await u.tap('3 months');
   await u.tap('Part-time');
@@ -79,7 +79,7 @@ test('QR visitor: internship with CV -> Contacts, Requests, Responses filled; re
 
   const [req] = table(t.sheets, 'Requests');
   assert.equal(req.ref, 'IN-0001');
-  assert.equal(req.team, 'Marketing & Media');
+  assert.equal(req.team, 'Marketing & Writing');
   assert.equal(req.status, 'New');
   assert.match(req.document, /drive\.google\.com/);
   assert.match(req.details, /Mode: Part-time/);
@@ -93,7 +93,7 @@ test('QR visitor: internship with CV -> Contacts, Requests, Responses filled; re
   g[1][g[0].indexOf('status')] = 'Under review';
   await t.store.poll();
   await u.text('STATUS');
-  assert.match(u.last().text, /IN-0001\* · Internship, Marketing & Media\nStatus: Under review/);
+  assert.match(u.last().text, /IN-0001\* · Internship, Marketing & Writing\nStatus: Under review/);
 
   // Restart: a new process continues reference numbers and remembers the person.
   await t.store.flush();
