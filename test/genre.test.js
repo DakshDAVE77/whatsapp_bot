@@ -13,9 +13,12 @@ test('GEN-RE demo: Start -> domain -> who -> want -> R opportunities + R app', (
   const rowId = (m, title) => m.list.sections.flatMap((s) => s.rows).find((r) => r.title === title).id;
   const btnId = (m, title) => m.buttons.find((b) => b.title === title).id;
 
-  let m = send({ kind: 'text', value: "Hi, I'm at GEN-RE" });
-  assert.match(m.text, /thank you for attending GEN-RE/);
-  m = send({ kind: 'button', id: btnId(m, 'Start') });
+  // The welcome comes with the first question straight away: no Start tap, no age question.
+  const first = engine.handle(S, { profileName: 'Riya Patel', kind: 'text', value: "Hi, I'm at GEN-RE" }, new Date(t += 1000));
+  S = first.S;
+  assert.match(first.out[0].text, /thank you for attending GEN-RE/);
+  assert.doesNotMatch(first.out[0].text, /18/);
+  let m = first.out[1];
   assert.equal(m.text, 'Which domain interests you most?');
   assert.equal(m.list.sections[0].rows.length, 10);
   m = send({ kind: 'list', id: rowId(m, 'Land / BD') });
@@ -29,11 +32,7 @@ test('GEN-RE demo: Start -> domain -> who -> want -> R opportunities + R app', (
   assert.equal(req.team, 'Land / BD');
   assert.match(req.details, /You are: Student\nLooking for: Internship/);
 
-  // An earlier "under 18" tap no longer blocks the demo.
-  S.under18 = true;
   // Typing GENRE afterwards restarts the demo from the welcome.
   m = send({ kind: 'text', value: 'genre' });
-  assert.match(m.text, /thank you for attending GEN-RE/);
-  m = send({ kind: 'button', id: btnId(m, 'Start') });
   assert.equal(m.text, 'Which domain interests you most?');
 });

@@ -20,12 +20,12 @@ const TEMPLATES = [
     components: [
       {
         type: 'BODY',
-        text: "Hi {{1}}, thanks for coming to GEN-RE.\n\nTell us what you're looking for and we'll connect you with the right team. It takes about a minute.\n\n"
-          + `We save your name, number and answers only to respond to you, and delete them on request. Privacy: ${C.links.privacy}\n\nYou must be 18 or older to continue.`,
+        text: "Hi {{1}}, thank you for attending GEN-RE!\n\nLet's find the right opportunity for you in real estate. It takes about a minute.\n\n"
+          + `We save your name, number and answers only to respond to you, and delete them on request. Privacy: ${C.links.privacy}`,
         example: { body_text: [['Riya']] },
       },
       { type: 'FOOTER', text: 'Reply STOP to opt out' },
-      { type: 'BUTTONS', buttons: [{ type: 'QUICK_REPLY', text: 'Start' }, { type: 'QUICK_REPLY', text: "I'm under 18" }] },
+      { type: 'BUTTONS', buttons: [{ type: 'QUICK_REPLY', text: 'Start' }] },
     ],
   },
   {

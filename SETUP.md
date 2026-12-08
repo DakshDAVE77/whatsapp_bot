@@ -64,17 +64,15 @@ WhatsApp Manager → **Message templates → Create**
 | Language | English (`en`) |
 | Header | Optional **Image** (the GEN-RE "How to Enter Real Estate" card). If you add one, put its public link in `invite.headerImage`. |
 | Footer | `Reply STOP to opt out` |
-| Buttons | **Quick reply** ×2, in this order: `Start`, `I'm under 18` |
+| Buttons | **Quick reply**: `Start` |
 
 Body:
 ```
-Hi {{1}}, thanks for coming to GEN-RE.
+Hi {{1}}, thank you for attending GEN-RE!
 
-Tell us what you're looking for and we'll connect you with the right team. It takes about a minute.
+Let's find the right opportunity for you in real estate. It takes about a minute.
 
 We save your name, number and answers only to respond to you, and delete them on request. Privacy: shivalikgroup.com/privacy-policy
-
-You must be 18 or older to continue.
 ```
 
 **Cost:** "Tell us what you're looking for" invites people into the conversation, so Meta will most likely classify this template as

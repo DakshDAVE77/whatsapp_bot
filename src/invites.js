@@ -7,7 +7,7 @@ const RANK = { sent: 1, delivered: 2, read: 3 };
 function createInviter({ store, wa, content: C, log = console }) {
   let job = null;
 
-  const eligible = (S) => !S.inviteStatus && !S.consentAt && !S.stopped && !S.under18;
+  const eligible = (S) => !S.inviteStatus && !S.consentAt && !S.stopped;
 
   function targets({ limit, retryFailed = false, phones } = {}) {
     let list;
@@ -45,7 +45,7 @@ function createInviter({ store, wa, content: C, log = console }) {
         languageCode: C.invite.languageCode,
         headerImage: C.invite.headerImage || undefined,
         bodyParams: [cleanTemplateParam(target.name, 'there')],
-        buttonPayloads: [C.invite.startPayload, C.invite.under18Payload],
+        buttonPayloads: [C.invite.startPayload],
       });
     } catch (e) {
       error = e;

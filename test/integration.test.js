@@ -180,7 +180,7 @@ test('invites: preview, send, failure, delivery receipt, tap Start', async () =>
   assert.equal(t.bot.inviter.status().sent, 1);
   const tpl = t.wa.sent.find((s) => s.template).template;
   assert.deepEqual(tpl.bodyParams, ['Priya']);
-  assert.deepEqual(tpl.buttonPayloads, ['a:start', 'a:under18']);
+  assert.deepEqual(tpl.buttonPayloads, ['a:start']);
 
   await t.bot.processWebhook({ entry: [{ changes: [{ value: { statuses: [{ id: 'wamid.tpl1', status: 'read', recipient_id: PHONE }] } }] }] });
   await t.hook(PHONE, { type: 'button', button: { payload: 'a:start', text: 'Start' } });

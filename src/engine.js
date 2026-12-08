@@ -43,8 +43,8 @@ function createEngine(C, deps = {}) {
       const hi = S.name ? `Hi ${S.name}, ${g}` : `Hi, ${g}`;
       return {
         image: S.door !== 'web' ? C.links.welcomeImage : '',
-        text: `${hi}\n\n${C.startPath && S.door !== 'web' ? "Let's find the right opportunity for you in real estate." : "Tell us what you're looking for and we'll connect you with the right team."} It takes about a minute.\n\nWe save your name, number and answers only to respond to you, and delete them on request. Privacy: ${C.links.privacy}\n\nYou must be 18 or older to continue.`,
-        buttons: [A.start, A.u18],
+        text: `${hi}\n\n${C.startPath && S.door !== 'web' ? "Let's find the right opportunity for you in real estate." : "Tell us what you're looking for and we'll connect you with the right team."} It takes about a minute.\n\nWe save your name, number and answers only to respond to you, and delete them on request. Privacy: ${C.links.privacy}`,
+        buttons: [A.start],
       };
     } },
     MENU: { msg: () => listMsg('What are you looking for?', 'See options', C.MENU, 'Find your path', 'Type MENU anytime'),
@@ -342,6 +342,14 @@ function createEngine(C, deps = {}) {
       const m = render(S, S.step);
       if (m) bot(m);
     }
+    // GEN-RE: the welcome goes straight into the first question (no Start tap), so people land in the form.
+    function welcome() {
+      if (!C.startPath || S.door === 'web') return ask('WELCOME');
+      const w = STEPS.WELCOME.msg(S);
+      S.consentAt = S.consentAt || ts; S.step = null;
+      botRaw({ text: w.text, image: w.image });
+      startPath(C.startPath);
+    }
     function under18Reply(first) {
       const text = first
         ? 'Thanks for your interest! Our internships and programmes are for people 18 and older. Our open events are a great place to start.'
@@ -410,7 +418,7 @@ function createEngine(C, deps = {}) {
           botRaw({ text: 'That was for an earlier question. Please answer this one:' });
           return bot(cur);
         }
-        return S.consentAt ? ask('MENU') : ask('WELCOME');
+        return S.consentAt ? ask('MENU') : welcome();
       }
       const shown = render(S, step);
       if (kind === 'b') {
@@ -444,9 +452,7 @@ function createEngine(C, deps = {}) {
     const u = t.toUpperCase();
 
     // Demo / re-entry: GENRE (or GEN-RE) shows the GEN-RE welcome again, even for people who already used the bot
-    // (and resets an earlier "under 18" tap: the welcome asks for 18+ again).
-    if (/^\/?GEN-?RE$/.test(u)) { S.door = 'qr'; S.under18 = false; S.path = null; S.a = {}; S.handover = false; S.step = null; ask('WELCOME'); return { S, out, effects }; }
-    if (S.under18 && u !== 'STOP') { under18Reply(false); return { S, out, effects }; }
+    if (/^\/?GEN-?RE$/.test(u)) { S.door = 'qr'; S.under18 = false; S.path = null; S.a = {}; S.handover = false; S.step = null; welcome(); return { S, out, effects }; }
 
     if (input.kind === 'text') {
       if (!S.consentAt && !S.step && !S.door) S.door = detectDoor(C, t);
@@ -485,7 +491,7 @@ function createEngine(C, deps = {}) {
       if (returning && S.consentAt && (greeting || !S.step || S.step === 'CONFIRM')) { welcomeBack(); return { S, out, effects }; }
       if (!S.step) {
         if (S.consentAt) welcomeBack();
-        else ask('WELCOME');
+        else welcome();
         return { S, out, effects };
       }
       if (S.step === 'MENU') {
@@ -532,7 +538,7 @@ function createEngine(C, deps = {}) {
     // voice notes, stickers, contacts, etc.
     if (S.handover) { effect({ type: 'inbox', text: `[${input.kind}]` }); return { S, out, effects }; }
     if (S.step && render(S, S.step)) miss();
-    else if (!S.consentAt) ask('WELCOME');
+    else if (!S.consentAt) welcome();
     else botRaw({ text: 'Please tap one of the options above, or type MENU.' });
     return { S, out, effects };
   }

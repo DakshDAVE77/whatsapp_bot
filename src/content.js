@@ -23,13 +23,12 @@ module.exports = {
   },
 
   // Paid invite template you send first to people on the Contacts tab (see SETUP.md for the exact text).
-  // Its two quick-reply buttons carry these payloads, so tapping them works like the welcome buttons.
+  // Its quick-reply button carries this payload, so tapping it works like the welcome's Start.
   invite: {
     templateName: 'genre_welcome',
     languageCode: 'en',
     headerImage: '', // set if the template has an IMAGE header (public JPG/PNG link)
     startPayload: 'a:start',
-    under18Payload: 'a:under18',
   },
 
   // How the first message tells us where someone came from (prefilled wa.me text).

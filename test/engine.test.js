@@ -102,18 +102,6 @@ test('website door: different greeting, no image', () => {
   assert.ok(!h.last().image);
 });
 
-test('under 18 is blocked politely, except STOP', () => {
-  const h = harness();
-  h.type('hi');
-  h.tapBtn("I'm under 18");
-  assert.match(h.last().text, /18 and older/);
-  assert.equal(h.last().cta.label, 'See events');
-  h.type('MENU');
-  assert.match(h.last().text, /open events are a great place/);
-  h.type('STOP');
-  assert.equal(h.S.stopped, true);
-});
-
 test('edit from summary returns to summary', () => {
   const h = harness();
   begin(h);
