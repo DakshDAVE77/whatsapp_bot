@@ -1,0 +1,27 @@
+{
+  "info": {
+    "name": "GEN-RE WhatsApp Bot",
+    "description": "Admin API of the GEN-RE bot. Set the collection variable adminToken to ADMIN_TOKEN from the server's .env.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "apikey",
+    "apikey": [
+      { "key": "key", "value": "x-admin-token", "type": "string" },
+      { "key": "value", "value": "{{adminToken}}", "type": "string" },
+      { "key": "in", "value": "header", "type": "string" }
+    ]
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "https://130-210-55-110.sslip.io" },
+    { "key": "adminToken", "value": "" }
+  ],
+  "item": [
+    { "name": "All responses (submitted forms)", "request": { "method": "GET", "url": "{{baseUrl}}/admin/responses" } },
+    { "name": "GEN-RE responses only", "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/admin/responses?path=GR", "host": ["{{baseUrl}}"], "path": ["admin", "responses"], "query": [{ "key": "path", "value": "GR" }] } } },
+    { "name": "Stats", "request": { "method": "GET", "url": "{{baseUrl}}/admin/stats" } },
+    { "name": "Health (no token)", "request": { "auth": { "type": "noauth" }, "method": "GET", "url": "{{baseUrl}}/health" } },
+    { "name": "Invite status", "request": { "method": "GET", "url": "{{baseUrl}}/admin/invites/status" } },
+    { "name": "Invite preview", "request": { "method": "GET", "url": "{{baseUrl}}/admin/invites/preview" } }
+  ]
+}

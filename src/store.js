@@ -230,6 +230,18 @@ class Store {
     this._schedule();
   }
   phoneForInvite(id) { return this.inviteIndex.get(id); }
+
+  /** Every submitted form (Requests tab), answers parsed, newest first. */
+  async submissions() {
+    await this.flush();
+    const [[h = [], ...rows]] = await this._get([q(TABS.requests)]);
+    return rows.map((r) => {
+      const o = Object.fromEntries(h.map((k, i) => [k, r[i] ?? '']));
+      try { o.answers = JSON.parse(o.answers_json || '{}'); } catch { o.answers = {}; }
+      delete o.answers_json;
+      return o;
+    }).reverse();
+  }
   requestsFor(phone) { return this.requestsByPhone.get(phone) || []; }
 
   nextRef(prefix) {

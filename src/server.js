@@ -251,6 +251,11 @@ function createApp({ store, wa, content: C, env, files = null, log = console }) 
       invites: count((S) => S.inviteStatus),
     });
   });
+  admin.get('/responses', wrap(async (req, res) => {
+    let rows = await store.submissions();
+    if (req.query.path) rows = rows.filter((r) => r.path === req.query.path);
+    res.json({ count: rows.length, responses: rows });
+  }));
   admin.post('/reload', wrap(async (req, res) => { await store.flush(); res.json({ contacts: await store.load() }); }));
   admin.post('/tick', wrap(async (req, res) => { await tick(); res.json({ ok: true }); }));
   // Download a file someone sent, when no Drive folder is configured (works while Meta still has it).
