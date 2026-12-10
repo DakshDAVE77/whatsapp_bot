@@ -16,7 +16,7 @@ function blankState(phone) {
     under18: false, stopped: false, eventsOptin: false, handover: false,
     step: null, path: null, a: {}, hist: [], resume: null, editing: false,
     misses: 0, nudgedFor: '', lastInboundMs: 0, lastSeen: '', firstSeen: '',
-    lastChoices: [], evRegs: [],
+    lastChoices: [], evRegs: [], otherFor: '',
   };
 }
 
@@ -51,32 +51,32 @@ function createEngine(C, deps = {}) {
       on: (S, i, x) => x.startPath(i.value) },
 
     // GEN-RE demo: domain, who, what -> R opportunities + R app
-    GR_DOMAIN: { msg: () => listMsg('Which domain interests you most?', 'Choose domain', [{ title: 'Opportunities', rows: C.DOMAINS }]), on: (S, i, x) => { S.a.area = i.row.t; x.next('GR_WHO'); } },
-    GR_WHO: { msg: { text: 'What describes you best?', buttons: ['Student', 'Professional', 'Business owner'] }, on: (S, i, x) => { S.a.who = i.value; x.next('GR_WANT'); } },
-    GR_WANT: { msg: () => listMsg('What are you looking for?', 'Choose one', [{ title: '', rows: C.GR_WANT }]), on: (S, i, x) => { S.a.want = i.row.t; x.finish(); } },
+    GR_DOMAIN: { other: true, msg: () => listMsg('Which domain interests you most?', 'Choose domain', [{ title: 'Opportunities', rows: C.DOMAINS }]), on: (S, i, x) => { S.a.area = i.row.t; x.next('GR_WHO'); } },
+    GR_WHO: { other: true, msg: { text: 'What describes you best?', buttons: ['Student', 'Professional', 'Business owner'] }, on: (S, i, x) => { S.a.who = i.value; x.next('GR_WANT'); } },
+    GR_WANT: { other: true, msg: () => listMsg('What are you looking for?', 'Choose one', [{ title: '', rows: C.GR_WANT }]), on: (S, i, x) => { S.a.want = i.row.t; x.finish(); } },
 
     // Internship
-    IN_AREA: { msg: () => listMsg('Which area do you want to intern in?', 'Choose area', [{ title: '', rows: C.DOMAINS }]), on: (S, i, x) => { S.a.area = i.row.t; x.next('IN_START'); } },
-    IN_START: { msg: { text: 'When can you start?', buttons: ['Within 30 days', 'In 1 to 3 months', 'Later'] }, on: (S, i, x) => { S.a.start = i.value; x.next('IN_LEN'); } },
-    IN_LEN: { msg: { text: 'For how long?', buttons: ['1 to 2 months', '3 months', '6 months or more'] }, on: (S, i, x) => { S.a.len = i.value; x.next('IN_MODE'); } },
-    IN_MODE: { msg: { text: 'Internships are at our Ahmedabad office. What works for you?', buttons: ['Full-time', 'Part-time', 'Remote only'] }, on: (S, i, x) => { S.a.mode = i.value; x.next('IN_CV'); } },
+    IN_AREA: { other: true, msg: () => listMsg('Which area do you want to intern in?', 'Choose area', [{ title: '', rows: C.DOMAINS }]), on: (S, i, x) => { S.a.area = i.row.t; x.next('IN_START'); } },
+    IN_START: { other: true, msg: { text: 'When can you start?', buttons: ['Within 30 days', 'In 1 to 3 months', 'Later'] }, on: (S, i, x) => { S.a.start = i.value; x.next('IN_LEN'); } },
+    IN_LEN: { other: true, msg: { text: 'For how long?', buttons: ['1 to 2 months', '3 months', '6 months or more'] }, on: (S, i, x) => { S.a.len = i.value; x.next('IN_MODE'); } },
+    IN_MODE: { other: true, msg: { text: 'Internships are at our Ahmedabad office. What works for you?', buttons: ['Full-time', 'Part-time', 'Remote only'] }, on: (S, i, x) => { S.a.mode = i.value; x.next('IN_CV'); } },
     IN_CV: { doc: true, msg: { text: 'Send your CV as a PDF. It tells the team about your studies and skills.', buttons: ['Send later', 'No CV yet'] },
       on: (S, i, x) => { S.a.cv = i.kind === 'doc' ? 'Received' : i.value; if (i.link) S.a.cvLink = i.link; x.finish(); } },
 
     // Job
-    JB_AREA: { msg: () => listMsg('Which area are you looking at?', 'Choose area', [{ title: '', rows: C.DOMAINS.map((d) => (d.id === 'unsure' ? { id: 'unsure', t: 'Not sure yet', d: 'Open to any role' } : d)) }]), on: (S, i, x) => { S.a.area = i.row.t; x.next('JB_EXP'); } },
-    JB_EXP: { msg: { text: 'Work experience?', buttons: ['0 to 2 years', '2 to 5 years', '5+ years'] }, on: (S, i, x) => { S.a.exp = i.value; x.next('JB_JOIN'); } },
-    JB_JOIN: { msg: { text: 'When can you join?', buttons: ['Right away', 'Within 30 days', 'After 30 days'] }, on: (S, i, x) => { S.a.join = i.value; x.next('JB_CV'); } },
+    JB_AREA: { other: true, msg: () => listMsg('Which area are you looking at?', 'Choose area', [{ title: '', rows: C.DOMAINS.map((d) => (d.id === 'unsure' ? { id: 'unsure', t: 'Not sure yet', d: 'Open to any role' } : d)) }]), on: (S, i, x) => { S.a.area = i.row.t; x.next('JB_EXP'); } },
+    JB_EXP: { other: true, msg: { text: 'Work experience?', buttons: ['0 to 2 years', '2 to 5 years', '5+ years'] }, on: (S, i, x) => { S.a.exp = i.value; x.next('JB_JOIN'); } },
+    JB_JOIN: { other: true, msg: { text: 'When can you join?', buttons: ['Right away', 'Within 30 days', 'After 30 days'] }, on: (S, i, x) => { S.a.join = i.value; x.next('JB_CV'); } },
     JB_CV: { doc: true, msg: { text: 'Send your CV as a PDF.', buttons: ['Send later'] },
       on: (S, i, x) => { S.a.cv = i.kind === 'doc' ? 'Received' : i.value; if (i.link) S.a.cvLink = i.link; x.finish(); } },
 
     // Learn
-    LR_WHAT: { msg: () => listMsg('What would you like to learn?', 'Choose', [{ title: '', rows: C.LEARN }]), on: (S, i, x) => {
+    LR_WHAT: { other: true, msg: () => listMsg('What would you like to learn?', 'Choose', [{ title: '', rows: C.LEARN }]), on: (S, i, x) => {
       S.a.interest = i.row.t;
       if (i.value === 'visit') return x.next('LR_SLOT');
       x.next('LR_HOW');
     } },
-    LR_HOW: { msg: { text: 'How can we help?', buttons: ['Send details', 'Call me', 'Book a visit'] }, on: (S, i, x) => {
+    LR_HOW: { other: true, msg: { text: 'How can we help?', buttons: ['Send details', 'Call me', 'Book a visit'] }, on: (S, i, x) => {
       S.a.action = i.value;
       if (i.value === 'Send details') {
         if (C.links.brochurePdf) x.bot({ doc: { url: C.links.brochurePdf, filename: C.links.brochureName } });
@@ -89,9 +89,9 @@ function createEngine(C, deps = {}) {
     LR_SLOT: { msg: () => listMsg('Pick a campus visit slot.', 'See slots', [{ title: 'Next slots', rows: C.SLOTS }]), on: (S, i, x) => { S.a.slot = i.row.t; x.finish(); } },
 
     // Channel partner
-    CP_AS: { msg: { text: "You'd join as:", buttons: ['Individual', 'Firm'] }, on: (S, i, x) => { S.a.as = i.value; x.next(i.value === 'Firm' ? 'CP_FIRM' : 'CP_EXP'); } },
+    CP_AS: { other: true, msg: { text: "You'd join as:", buttons: ['Individual', 'Firm'] }, on: (S, i, x) => { S.a.as = i.value; x.next(i.value === 'Firm' ? 'CP_FIRM' : 'CP_EXP'); } },
     CP_FIRM: { text: true, msg: { text: 'Firm name?' }, on: (S, i, x) => { S.a.firm = i.value; x.next('CP_EXP'); } },
-    CP_EXP: { msg: { text: 'Real estate sales experience?', buttons: ['New to this', 'Under 2 years', '2+ years'] }, on: (S, i, x) => { S.a.exp = i.value; x.next('CP_ZONE'); } },
+    CP_EXP: { other: true, msg: { text: 'Real estate sales experience?', buttons: ['New to this', 'Under 2 years', '2+ years'] }, on: (S, i, x) => { S.a.exp = i.value; x.next('CP_ZONE'); } },
     CP_ZONE: { msg: () => listMsg('Where are most of your buyer contacts?', 'Choose', [{ title: '', rows: C.ZONES }]), on: (S, i, x) => { S.a.zone = i.row.t; x.finish(); } },
 
     // Supply
@@ -103,8 +103,8 @@ function createEngine(C, deps = {}) {
       on: (S, i, x) => { S.a.profile = i.kind === 'doc' ? 'Received' : i.value; if (i.link) S.a.profileLink = i.link; x.finish(); } },
 
     // Land
-    LD_ROLE: { msg: { text: 'You are:', buttons: ['Landowner', 'Broker', 'Developer'] }, on: (S, i, x) => { S.a.role = i.value; x.next('LD_DEAL'); } },
-    LD_DEAL: { msg: (S) => (S.a.role === 'Developer'
+    LD_ROLE: { other: true, msg: { text: 'You are:', buttons: ['Landowner', 'Broker', 'Developer'] }, on: (S, i, x) => { S.a.role = i.value; x.next('LD_DEAL'); } },
+    LD_DEAL: { other: true, msg: (S) => (S.a.role === 'Developer'
       ? listMsg('What are you open to?', 'Choose', [{ title: '', rows: C.DEV_DEALS }])
       : { text: 'What are you open to?', buttons: ['Joint development', 'Outright sale', 'Not sure yet'] }),
     on: (S, i, x) => { S.a.deal = i.row ? i.row.t : i.value; x.next('LD_LOC'); } },
@@ -114,15 +114,15 @@ function createEngine(C, deps = {}) {
         x.next('LD_AREA');
       } },
     LD_AREA: { text: true, msg: { text: 'Approximate land area? For example: 4,500 sq yd or 3 acres' }, on: (S, i, x) => { S.a.size = i.value; x.next('LD_STATUS'); } },
-    LD_STATUS: { msg: { text: 'Land status?', buttons: ['Agricultural', 'Non-agricultural', 'Not sure'] }, on: (S, i, x) => { S.a.status = i.value; x.finish(); } },
+    LD_STATUS: { other: true, msg: { text: 'Land status?', buttons: ['Agricultural', 'Non-agricultural', 'Not sure'] }, on: (S, i, x) => { S.a.status = i.value; x.finish(); } },
 
     // Invest
-    IV_TYPE: { msg: () => listMsg('You are:', 'Choose', [{ title: '', rows: C.INV }]), on: (S, i, x) => { S.a.type = i.row.t; x.next('IV_AMT'); } },
-    IV_AMT: { msg: { text: 'Indicative amount?', buttons: ['Under ₹1 crore', '₹1 to 5 crore', '₹5 crore+'] }, on: (S, i, x) => { S.a.amt = i.value; x.finish(); } },
+    IV_TYPE: { other: true, msg: () => listMsg('You are:', 'Choose', [{ title: '', rows: C.INV }]), on: (S, i, x) => { S.a.type = i.row.t; x.next('IV_AMT'); } },
+    IV_AMT: { other: true, msg: { text: 'Indicative amount?', buttons: ['Under ₹1 crore', '₹1 to 5 crore', '₹5 crore+'] }, on: (S, i, x) => { S.a.amt = i.value; x.finish(); } },
 
     // Buy
-    BY_NEED: { msg: () => listMsg('What are you looking for?', 'Choose', [{ title: '', rows: C.BUY }]), on: (S, i, x) => { S.a.need = i.row.t; x.next('BY_WHEN'); } },
-    BY_WHEN: { msg: { text: 'When?', buttons: ['Within 3 months', '3 to 12 months', 'Just exploring'] }, on: (S, i, x) => { S.a.when = i.value; x.finish(); } },
+    BY_NEED: { other: true, msg: () => listMsg('What are you looking for?', 'Choose', [{ title: '', rows: C.BUY }]), on: (S, i, x) => { S.a.need = i.row.t; x.next('BY_WHEN'); } },
+    BY_WHEN: { other: true, msg: { text: 'When?', buttons: ['Within 3 months', '3 to 12 months', 'Just exploring'] }, on: (S, i, x) => { S.a.when = i.value; x.finish(); } },
 
     // Events
     EV_PICK: { msg: (S) => {
@@ -164,6 +164,14 @@ function createEngine(C, deps = {}) {
       on: (S, i, x) => { if (i.value === 'Submit') return x.confirm(); x.ask('EDIT'); } },
     EDIT: { msg: (S) => listMsg('Which answer do you want to change?', 'Choose', [{ title: '', rows: editRows(S) }]),
       on: (S, i, x) => { S.editing = true; x.ask(i.value); } },
+    // "Others" on any `other: true` step: the typed text goes to that step's own handler as its answer.
+    OTHER: { text: true, msg: { text: C.otherPrompt }, on: (S, i, x) => {
+      const st = S.otherFor; S.otherFor = '';
+      if (!STEPS[st]?.on) return x.ask('MENU');
+      if (S.hist[S.hist.length - 1] === st) S.hist.pop();
+      S.step = st;
+      STEPS[st].on(S, { kind: 'text', value: i.value, row: { id: C.OTHER.id, t: i.value }, via: i.via }, x);
+    } },
     CONFIRM: {},
   };
 
@@ -224,8 +232,20 @@ function createEngine(C, deps = {}) {
   function render(S, step) {
     const M = STEPS[step];
     if (!M || !M.msg) return null;
-    return finalize(typeof M.msg === 'function' ? M.msg(S) : M.msg, step);
+    const msg = typeof M.msg === 'function' ? M.msg(S) : M.msg;
+    return finalize(M.other ? withOther(msg) : msg, step);
   }
+  function withOther(msg) {
+    const o = C.OTHER;
+    if (msg.list) {
+      const secs = msg.list.sections;
+      return { ...msg, list: { ...msg.list, sections: secs.map((s, i) => (i === secs.length - 1 ? { ...s, rows: [...s.rows, o] } : s)) } };
+    }
+    if (msg.buttons.length < 3) return { ...msg, buttons: [...msg.buttons, o.t] };
+    // WhatsApp allows only 3 buttons, so a 4th choice turns the question into a list.
+    return listMsg(msg.text, 'Choose', [{ title: '', rows: [...msg.buttons.map((t, i) => ({ id: `b${i}`, t, d: '', btn: true })), o] }]);
+  }
+  const isOther = (step, title) => !!STEPS[step]?.other && title === C.OTHER.t;
 
   // ------------------------------------------------------------------
   // One incoming message
@@ -376,9 +396,10 @@ function createEngine(C, deps = {}) {
 
     function answer(step, i) {
       const M = STEPS[step];
-      const shown = render(S, step);
+      const qStep = step === 'OTHER' && S.otherFor ? S.otherFor : step; // log a typed "Others" answer under its question
+      const shown = render(S, qStep);
       effect({
-        type: 'response', path: S.path || '', step, question: shown ? shown.text.split('\n')[0] : step,
+        type: 'response', path: S.path || '', step: qStep, question: shown ? shown.text.split('\n')[0] : qStep,
         answer: i.row ? i.row.t : i.value, inputType: i.via || i.kind, link: i.link || '',
       });
       M.on(S, i, x);
@@ -421,6 +442,9 @@ function createEngine(C, deps = {}) {
         return S.consentAt ? ask('MENU') : welcome();
       }
       const shown = render(S, step);
+      const title = kind === 'b' ? shown.buttons?.[Number(key)]?.title
+        : shown.list?.sections.flatMap((s) => s.rows).find((r) => r.id === id)?.title;
+      if (title !== undefined && isOther(step, title)) { S.otherFor = step; return ask('OTHER'); }
       if (kind === 'b') {
         const b = shown.buttons?.[Number(key)];
         if (!b) return miss();
@@ -428,6 +452,7 @@ function createEngine(C, deps = {}) {
       }
       const row = shown.list?.sections.flatMap((s) => s.rows).find((r) => r.id === id);
       if (!row) return miss();
+      if (row._row.btn) return answer(step, { kind: 'list', value: row._row.t, via }); // a button question shown as a list
       return answer(step, { kind: 'list', value: row._row.id, row: row._row, via });
     }
 
@@ -610,8 +635,11 @@ function validateContent(C) {
   C.MENU.forEach((s) => rows('MENU', s.rows));
   const total = (name, n) => { if (n > 10) errs.push(`${name} has ${n} rows (WhatsApp allows 10)`); };
   total('MENU', C.MENU.reduce((n, s) => n + s.rows.length, 0));
-  total('DOMAINS', C.DOMAINS.length); total('SUPPLY', C.SUPPLY.length); total('LEARN', C.LEARN.length);
+  rows('OTHER', [C.OTHER]);
+  // +1: these lists also show the "Others" row
+  total('DOMAINS', C.DOMAINS.length + 1); total('SUPPLY', C.SUPPLY.length); total('LEARN', C.LEARN.length + 1);
   total('ZONES', C.ZONES.length); total('EVENTS', C.EVENTS.length + 1);
+  total('INV', C.INV.length + 1); total('BUY', C.BUY.length + 1); total('DEV_DEALS', C.DEV_DEALS.length + 1);
   if (errs.length) throw new Error('Invalid content:\n - ' + errs.join('\n - '));
 }
 

@@ -29,6 +29,7 @@ async function setup(contacts = [['Name', 'Phone Number', 'College']], waOpts) {
   const user = (to = PHONE) => ({
     text: (body) => hook(to, { type: 'text', text: { body } }),
     tap: (title) => {
+      if (!lastTo(to).buttons) return user(to).pick(title); // 3-choice questions with "Others" are lists
       const b = lastTo(to).buttons.find((x) => x.title === title);
       assert.ok(b, `no button ${title}: ${JSON.stringify(lastTo(to))}`);
       return hook(to, { type: 'interactive', interactive: { type: 'button_reply', button_reply: { id: b.id, title } } });

@@ -52,13 +52,17 @@ module.exports = {
     { id: 'mkt', t: 'Marketing & Writing', d: 'Brand, content, writing, digital, PR, events' },
     { id: 'cap', t: 'Capital', d: 'Fund, investments, project finance, investor relations' },
     { id: 'tech', t: 'Technology', d: 'R (Real Estate OS), product, data, AI, automation' },
-    { id: 'land', t: 'Land / BD', d: 'Land deals, business development, new projects' },
+    { id: 'land', t: 'Land / BD', d: 'Land deals, business development, developer partnerships' },
     { id: 'cons', t: 'Construction', d: 'Site execution, project management, procurement' },
     { id: 'legal', t: 'Compliance & Legal', d: 'Title checks, approvals, RERA, documentation' },
     { id: 'asset', t: 'Asset Management', d: 'Leasing, facility and asset management' },
     { id: 'furn', t: 'Furniture', d: 'Furniture, interiors and fit-outs' },
-    { id: 'dev', t: 'Developers', d: 'Developers partnering with us on projects' },
   ],
+
+  // Added as the last choice on every question step marked `other: true` in engine.js.
+  // Tapping it asks the person to type their own answer. Lists using it must stay at 9 rows or fewer.
+  OTHER: { id: 'other', t: 'Others', d: 'Type your own answer' },
+  otherPrompt: 'Please type your answer.',
 
   // GEN-RE demo flow: "Start" goes straight to these questions instead of the menu
   // (set startPath to '' to show the full menu again). The website door always gets the menu.

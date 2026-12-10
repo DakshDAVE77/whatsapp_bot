@@ -27,6 +27,7 @@ function harness({ requests = [], profile = 'Riya Patel', state = {} } = {}) {
   // Helpers that behave like a person in WhatsApp.
   const last = () => log[log.length - 1].out.at(-1);
   const tapBtn = (title, advanceMs) => {
+    if (!last().buttons) return pick(title); // 3-choice questions with "Others" are lists
     const b = last().buttons.find((x) => x.title === title);
     assert.ok(b, `no button "${title}" in: ${JSON.stringify(last())}`);
     return send({ kind: 'button', id: b.id }, advanceMs);
@@ -235,8 +236,8 @@ test('events: register, and "tell me about new events"', () => {
 test('learn: send details shares the brochure when configured, then asks about a call', () => {
   const engine = createEngine({ ...C, links: { ...C.links, brochurePdf: 'https://x/b.pdf' } });
   let S = { ...blankState(P), consentAt: 'x', name: 'Riya', step: 'LR_HOW', path: 'LR', a: { interest: 'Masterclasses' } };
-  const b = engine.render(S, 'LR_HOW').buttons[0];
-  const r = engine.handle(S, { kind: 'button', id: b.id });
+  const b = engine.render(S, 'LR_HOW').list.sections[0].rows[0];
+  const r = engine.handle(S, { kind: 'list', id: b.id });
   assert.equal(r.out[0].doc.url, 'https://x/b.pdf');
   assert.match(r.out[1].text, /Want a call too/);
 });
@@ -340,4 +341,29 @@ test('answers are logged with question and input type', () => {
   ]);
   assert.equal(h.S.fullName, 'Riya Shah');
   assert.ok(h.effects().some((e) => e.type === 'inbox' && /TK-0001/.test(e.text)));
+});
+
+test('"Others" on list and button questions takes a typed answer', () => {
+  const h = harness({ state: { consentAt: 'x', name: 'Riya', step: 'GR_DOMAIN', path: 'GR' } });
+  const engine = h.engine;
+  // list question: Others row is last; button question with 3 choices becomes a list with Others
+  const rows = (m) => m.list.sections.flatMap((s) => s.rows).map((r) => r.title);
+  assert.equal(rows(engine.render(h.S, 'GR_DOMAIN')).at(-1), 'Others');
+  assert.deepEqual(rows(engine.render(h.S, 'GR_WHO')), ['Student', 'Professional', 'Business owner', 'Others']);
+  assert.deepEqual(engine.render(h.S, 'CP_AS').buttons.map((b) => b.title), ['Individual', 'Firm', 'Others']);
+
+  h.send({ kind: 'list', id: engine.render(h.S, 'GR_DOMAIN').list.sections[0].rows.at(-1).id });
+  assert.equal(h.S.step, 'OTHER');
+  assert.equal(h.last().text, C.otherPrompt);
+  h.type('Hospitality');
+  assert.equal(h.S.a.area, 'Hospitality');
+  assert.equal(h.S.step, 'GR_WHO');
+  h.type('others'); // typing the option name works too
+  h.type('Architect');
+  assert.equal(h.S.a.who, 'Architect');
+  h.pick('Internship');
+  const resp = h.effects().filter((e) => e.type === 'response');
+  assert.deepEqual(resp.filter((e) => e.step === 'GR_DOMAIN').map((e) => e.answer), ['Hospitality']);
+  const req = h.effects().find((e) => e.type === 'request');
+  assert.match(req.details, /Domain: Hospitality\nYou are: Architect\nLooking for: Internship/);
 });

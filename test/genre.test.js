@@ -11,7 +11,7 @@ test('GEN-RE demo: Start -> domain -> who -> want -> R opportunities + R app', (
   const effects = [];
   const send = (input) => { const r = engine.handle(S, { profileName: 'Riya Patel', ...input }, new Date(t += 1000)); S = r.S; effects.push(...r.effects); return r.out.at(-1); };
   const rowId = (m, title) => m.list.sections.flatMap((s) => s.rows).find((r) => r.title === title).id;
-  const btnId = (m, title) => m.buttons.find((b) => b.title === title).id;
+  const btnId = (m, title) => (m.buttons ? m.buttons.find((b) => b.title === title).id : rowId(m, title));
 
   // The welcome comes with the first question straight away: no Start tap, no age question.
   const first = engine.handle(S, { profileName: 'Riya Patel', kind: 'text', value: "Hi, I'm at GEN-RE" }, new Date(t += 1000));
