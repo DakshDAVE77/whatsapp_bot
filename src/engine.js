@@ -51,7 +51,7 @@ function createEngine(C, deps = {}) {
       on: (S, i, x) => x.startPath(i.value) },
 
     // GEN-RE demo: domain, who, what -> R opportunities + R app
-    GR_DOMAIN: { other: true, msg: () => listMsg('Which domain interests you most?', 'Choose domain', [{ title: 'Opportunities', rows: C.DOMAINS }]), on: (S, i, x) => { S.a.area = i.row.t; x.next('GR_WHO'); } },
+    GR_DOMAIN: { other: true, q: C.domainQuestion, msg: () => listMsg(`${C.domainIntro}\n\n${C.domainQuestion}`, 'Choose domain', [{ title: 'Opportunities', rows: C.DOMAINS }]), on: (S, i, x) => { S.a.area = i.row.t; x.next('GR_WHO'); } },
     GR_WHO: { other: true, msg: { text: 'What describes you best?', buttons: ['Student', 'Professional', 'Business owner'] }, on: (S, i, x) => { S.a.who = i.value; x.next('GR_WANT'); } },
     GR_WANT: { other: true, msg: () => listMsg('What are you looking for?', 'Choose one', [{ title: '', rows: C.GR_WANT }]), on: (S, i, x) => { S.a.want = i.row.t; x.finish(); } },
 
@@ -399,7 +399,7 @@ function createEngine(C, deps = {}) {
       const qStep = step === 'OTHER' && S.otherFor ? S.otherFor : step; // log a typed "Others" answer under its question
       const shown = render(S, qStep);
       effect({
-        type: 'response', path: S.path || '', step: qStep, question: shown ? shown.text.split('\n')[0] : qStep,
+        type: 'response', path: S.path || '', step: qStep, question: STEPS[qStep].q || (shown ? shown.text.split('\n')[0] : qStep),
         answer: i.row ? i.row.t : i.value, inputType: i.via || i.kind, link: i.link || '',
       });
       M.on(S, i, x);

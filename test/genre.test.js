@@ -19,7 +19,7 @@ test('GEN-RE demo: Start -> domain -> who -> want -> R opportunities + R app', (
   assert.match(first.out[0].text, /thank you for attending GEN-RE/);
   assert.doesNotMatch(first.out[0].text, /18/);
   let m = first.out[1];
-  assert.equal(m.text, 'Which domain interests you most?');
+  assert.equal(m.text, '20% of the people who attended GEN-RE selected Sales as their domain.\n\nWhat is your domain?');
   assert.equal(m.list.sections[0].rows.length, 10);
   m = send({ kind: 'list', id: rowId(m, 'Land / BD') });
   m = send({ kind: 'button', id: btnId(m, 'Student') });
@@ -27,6 +27,7 @@ test('GEN-RE demo: Start -> domain -> who -> want -> R opportunities + R app', (
   assert.match(m.text, /Land \/ BD\* opportunities on R/);
   assert.match(m.text, /https:\/\/ros\.example\/opps/);
   assert.deepEqual(m.cta, { label: 'Join the R app', url: 'https://r.example/app' });
+  assert.equal(effects.find((e) => e.step === 'GR_DOMAIN').question, 'What is your domain?'); // the sheet logs the question, not the intro
   const req = effects.find((e) => e.type === 'request');
   assert.equal(req.path, 'GR');
   assert.equal(req.team, 'Land / BD');
@@ -34,5 +35,5 @@ test('GEN-RE demo: Start -> domain -> who -> want -> R opportunities + R app', (
 
   // Typing GENRE afterwards restarts the demo from the welcome.
   m = send({ kind: 'text', value: 'genre' });
-  assert.equal(m.text, 'Which domain interests you most?');
+  assert.equal(m.text, '20% of the people who attended GEN-RE selected Sales as their domain.\n\nWhat is your domain?');
 });

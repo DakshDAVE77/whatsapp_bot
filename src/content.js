@@ -46,6 +46,10 @@ module.exports = {
   // Reference numbers: IN-0001, JB-0001 ... (per path, continue from the sheet)
   refStart: 1,
 
+  // First question of the GEN-RE flow, shown above the domain list.
+  domainIntro: '20% of the people who attended GEN-RE selected Sales as their domain.',
+  domainQuestion: 'What is your domain?',
+
   // GEN-RE "Opportunity" domains (whiteboard). Max 10 rows.
   DOMAINS: [
     { id: 'sales', t: 'Sales', d: 'Selling homes, offices and plots; channel partners' },
